@@ -126,6 +126,17 @@ object ImageUtil {
      * @return true if the width is greater than the height
      */
     fun isWideImage(imageSource: BufferedSource): Boolean {
+        // KMK -->
+        // The reader's decoder reads formats BitmapFactory can't, like JPEG XL, so this agrees with how the page
+        // is shown
+        openDecoder(imageSource)?.let { decoder ->
+            return try {
+                decoder.width > decoder.height
+            } finally {
+                decoder.recycle()
+            }
+        }
+        // KMK <--
         val options = extractImageOptions(imageSource)
         return options.outWidth > options.outHeight
     }
@@ -134,7 +145,9 @@ object ImageUtil {
      * Extract the 'side' part from [BufferedSource] and return it as [BufferedSource].
      */
     fun splitInHalf(imageSource: BufferedSource, side: Side, sidePadding: Int): BufferedSource {
-        val imageBitmap = BitmapFactory.decodeStream(imageSource.inputStream())
+        // KMK -->
+        val imageBitmap = decodeBitmap(imageSource)
+        // KMK <--
         val height = imageBitmap.height
         val width = imageBitmap.width
 
@@ -155,7 +168,9 @@ object ImageUtil {
     }
 
     fun rotateImage(imageSource: BufferedSource, degrees: Float): BufferedSource {
-        val imageBitmap = BitmapFactory.decodeStream(imageSource.inputStream())
+        // KMK -->
+        val imageBitmap = decodeBitmap(imageSource)
+        // KMK <--
         val rotated = rotateBitMap(imageBitmap, degrees)
 
         val output = Buffer()
@@ -174,7 +189,9 @@ object ImageUtil {
      * new vertically-aligned image.
      */
     fun splitAndMerge(imageSource: BufferedSource, upperSide: Side): BufferedSource {
-        val imageBitmap = BitmapFactory.decodeStream(imageSource.inputStream())
+        // KMK -->
+        val imageBitmap = decodeBitmap(imageSource)
+        // KMK <--
         val height = imageBitmap.height
         val width = imageBitmap.width
 
@@ -613,6 +630,37 @@ object ImageUtil {
         BitmapFactory.decodeStream(imageSource.peek().inputStream(), null, options)
         return options
     }
+
+    // KMK -->
+    /**
+     * The decoder the reader shows the page with, or null for formats it can't read, like GIF. Reads the file but
+     * decodes no pixels, and leaves [imageSource] unread.
+     */
+    private fun openDecoder(imageSource: BufferedSource): ImageDecoder? {
+        return try {
+            ImageDecoder.newInstance(imageSource.peek().inputStream())
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to open the image decoder" }
+            null
+        }
+    }
+
+    /** The whole page, decoded as [isWideImage] measures it. */
+    private fun decodeBitmap(imageSource: BufferedSource): Bitmap {
+        openDecoder(imageSource)?.let { decoder ->
+            val bitmap = try {
+                decoder.decode()
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Failed to decode the page" }
+                null
+            } finally {
+                decoder.recycle()
+            }
+            if (bitmap != null) return bitmap
+        }
+        return BitmapFactory.decodeStream(imageSource.inputStream())
+    }
+    // KMK <--
 
     /**
      * Creates random exif metadata used as padding to make
