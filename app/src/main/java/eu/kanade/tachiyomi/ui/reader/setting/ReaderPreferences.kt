@@ -84,6 +84,11 @@ class ReaderPreferences(
     fun landscapeZoomType() = preferenceStore.getEnum("landscape_zoom_type", LandscapeZoomScaleType.FIT)
     // KMK <--
 
+    // KMK -->
+    /** Scales paged pages like Mihon's WebGPU renderer, at a higher cost per frame. */
+    fun highQualityUpscaling() = preferenceStore.getBoolean("high_quality_upscaling", false)
+    // KMK <--
+
     fun cropBordersWebtoon() = preferenceStore.getBoolean("crop_borders_webtoon", false)
 
     fun webtoonSidePadding() = preferenceStore.getInt("webtoon_side_padding", WEBTOON_PADDING_MIN)

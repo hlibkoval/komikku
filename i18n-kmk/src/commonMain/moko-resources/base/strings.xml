@@ -38,6 +38,8 @@
     <string name="scale_type_20_9">20:9</string>
     <string name="scale_type_4_3">4:3</string>
     <string name="scale_type_3_2">3:2</string>
+    <string name="pref_high_quality_upscaling">High quality page upscaling</string>
+    <string name="pref_high_quality_upscaling_summary">Sharper enlarged pages in the paged viewers, using more of the GPU</string>
     <!-- Preferences -->
       <!-- Appearance section -->
     <string name="pref_custom_theme_style">Custom theme style</string>

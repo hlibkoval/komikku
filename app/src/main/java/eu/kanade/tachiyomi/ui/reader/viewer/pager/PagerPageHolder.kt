@@ -220,6 +220,7 @@ class PagerPageHolder(
                         disableZoomIn = viewer.config.disableZoomIn,
                         doubleTapZoom = viewer.config.doubleTapZoom,
                         landscapeZoomScaleType = viewer.config.landscapeZoomScaleType,
+                        highQualityUpscaling = viewer.config.highQualityUpscaling,
                         // KMK <--
                     ),
                 )

@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.drawable.Animatable
@@ -272,12 +273,16 @@ open class ReaderPageImageView @JvmOverloads constructor(
         pageView = if (isWebtoon) {
             WebtoonSubsamplingImageView(context)
         } else {
-            SubsamplingScaleImageView(context)
+            // KMK -->
+            ResamplingScaleImageView(context)
+            // KMK <--
         }.apply {
             setMaxTileSize(ImageUtil.hardwareBitmapThreshold)
             setDoubleTapZoomStyle(SubsamplingScaleImageView.ZOOM_FOCUS_CENTER)
             setPanLimit(SubsamplingScaleImageView.PAN_LIMIT_INSIDE)
-            setMinimumTileDpi(180)
+            // KMK -->
+            setMinimumTileDpi(ResamplingScaleImageView.DEFAULT_TILE_DPI)
+            // KMK <--
             setOnStateChangedListener(
                 object : SubsamplingScaleImageView.OnStateChangedListener {
                     override fun onScaleChanged(newScale: Float, origin: Int) {
@@ -321,6 +326,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
         data: Any,
         config: Config,
     ) = (pageView as? SubsamplingScaleImageView)?.apply {
+        // KMK -->
+        (this as? ResamplingScaleImageView)?.setResampling(config.highQualityUpscaling, isShrunk(data))
+        // KMK <--
         setDoubleTapZoomDuration(config.zoomDuration.getSystemScaledDuration())
         setMinimumScaleType(config.minimumScaleType)
         setMinimumDpi(1) // Just so that very small image will be fit for initial load
@@ -381,6 +389,18 @@ open class ReaderPageImageView @JvmOverloads constructor(
             }
         }
     }
+
+    // KMK -->
+    /** Whether the page won't fit the screen at its own size. One of a size this can't read counts. */
+    private fun isShrunk(data: Any): Boolean {
+        if (data !is BufferedSource) return true
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeStream(data.peek().inputStream(), null, options)
+        val screen = resources.displayMetrics
+        return options.outWidth <= 0 || options.outHeight <= 0 ||
+            options.outWidth > screen.widthPixels || options.outHeight > screen.heightPixels
+    }
+    // KMK <--
 
     private fun prepareAnimatedImageView() {
         if (pageView is AppCompatImageView) return
@@ -472,6 +492,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         val disableZoomIn: Boolean = false,
         val doubleTapZoom: Boolean = true,
         val landscapeZoomScaleType: LandscapeZoomScaleType = LandscapeZoomScaleType.FIT,
+        val highQualityUpscaling: Boolean = false,
         // KMK <--
     )
 

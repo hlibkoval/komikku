@@ -59,6 +59,9 @@ class PagerConfig(
 
     var landscapeZoomScaleType = LandscapeZoomScaleType.FIT
         private set
+
+    var highQualityUpscaling = false
+        private set
     // KMK <--
 
     // SY -->
@@ -117,6 +120,11 @@ class PagerConfig(
 
         readerPreferences.landscapeZoom()
             .register({ landscapeZoom = it }, { imagePropertyChangedListener?.invoke() })
+
+        // KMK -->
+        readerPreferences.highQualityUpscaling()
+            .register({ highQualityUpscaling = it }, { imagePropertyChangedListener?.invoke() })
+        // KMK <--
 
         readerPreferences.navigationModePager()
             .register({ navigationMode = it }, { updateNavigation(navigationMode) })
