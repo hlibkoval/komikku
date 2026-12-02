@@ -37,8 +37,14 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 object ImageUtil {
+
+    // KMK -->
+    /** Period of the halftone dots in the automatic background. */
+    private const val HALFTONE_DOT_PITCH_DP = 3f
+    // KMK <--
 
     fun isImage(name: String?, openStream: (() -> InputStream)? = null): Boolean {
         if (name == null) return false
@@ -380,8 +386,16 @@ object ImageUtil {
 
     /**
      * Algorithm for determining what background to accompany a comic/manga page
+     *
+     * @param halftone draw transitions as halftone dots instead of a gradient, which bands on e-ink.
      */
-    fun chooseBackground(context: Context, imageSource: BufferedSource): Drawable {
+    fun chooseBackground(
+        context: Context,
+        imageSource: BufferedSource,
+        // KMK -->
+        halftone: Boolean = false,
+        // KMK <--
+    ): Drawable {
         val decoder = ImageDecoder.newInstance(imageSource.inputStream())
         val image = decoder?.decode()
         decoder?.recycle()
@@ -559,13 +573,15 @@ object ImageUtil {
         val topOffsetCornersIsDark = image[leftOffsetX, top].isDark() && image[rightOffsetX, top].isDark()
         val botOffsetCornersIsDark = image[leftOffsetX, bot].isDark() && image[rightOffsetX, bot].isDark()
 
-        val gradient = when {
+        // KMK -->
+        val (startColor, endColor) = when {
             darkBG && botCornersIsWhite -> {
-                intArrayOf(blackColor, blackColor, whiteColor, whiteColor)
+                blackColor to whiteColor
             }
             darkBG && topCornersIsWhite -> {
-                intArrayOf(whiteColor, whiteColor, blackColor, blackColor)
+                whiteColor to blackColor
             }
+            // KMK <--
             darkBG -> {
                 return blackColor.toDrawable()
             }
@@ -575,7 +591,9 @@ object ImageUtil {
                         topOffsetCornersIsDark &&
                         (topMidIsDark || overallBlackPixels > 9)
                     ) -> {
-                intArrayOf(blackColor, blackColor, whiteColor, whiteColor)
+                // KMK -->
+                blackColor to whiteColor
+                // KMK <--
             }
             bottomIsBlackStreak ||
                 (
@@ -583,17 +601,28 @@ object ImageUtil {
                         botOffsetCornersIsDark &&
                         (bottomCenterPixel.isDark() || overallBlackPixels > 9)
                     ) -> {
-                intArrayOf(whiteColor, whiteColor, blackColor, blackColor)
+                // KMK -->
+                whiteColor to blackColor
+                // KMK <--
             }
             else -> {
                 return whiteColor.toDrawable()
             }
         }
 
-        return GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            gradient,
+        // KMK -->
+        if (!halftone) {
+            return GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(startColor, startColor, endColor, endColor),
+            )
+        }
+        return HalftoneGradientDrawable(
+            startColor = startColor,
+            endColor = endColor,
+            dotPitch = (HALFTONE_DOT_PITCH_DP * context.resources.displayMetrics.density).roundToInt(),
         )
+        // KMK <--
     }
 
     private fun @receiver:ColorInt Int.isDark(): Boolean =

@@ -72,6 +72,10 @@ class ReaderPreferences(
 
     fun readerTheme() = preferenceStore.getInt("pref_reader_theme_key", 1)
 
+    // KMK -->
+    fun halftoneBackground() = preferenceStore.getBoolean("pref_reader_halftone_background", false)
+    // KMK <--
+
     fun alwaysShowChapterTransition() = preferenceStore.getBoolean("always_show_chapter_transition", true)
 
     fun cropBorders() = preferenceStore.getBoolean("crop_borders", false)

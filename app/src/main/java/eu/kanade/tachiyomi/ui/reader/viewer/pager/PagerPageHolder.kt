@@ -198,7 +198,13 @@ class PagerPageHolder(
                         // SY <--
                         val isAnimated = ImageUtil.isAnimatedAndSupported(itemSource)
                         val background = if (!isAnimated && viewer.config.automaticBackground) {
-                            ImageUtil.chooseBackground(context, itemSource.peek())
+                            ImageUtil.chooseBackground(
+                                context,
+                                itemSource.peek(),
+                                // KMK -->
+                                halftone = viewer.config.halftoneBackground,
+                                // KMK <--
+                            )
                         } else {
                             null
                         }

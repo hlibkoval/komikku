@@ -59,6 +59,9 @@ class PagerConfig(
 
     var landscapeZoomScaleType = LandscapeZoomScaleType.FIT
         private set
+
+    var halftoneBackground = false
+        private set
     // KMK <--
 
     // SY -->
@@ -102,6 +105,11 @@ class PagerConfig(
                     // SY <--
                 },
             )
+
+        // KMK -->
+        readerPreferences.halftoneBackground()
+            .register({ halftoneBackground = it }, { imagePropertyChangedListener?.invoke() })
+        // KMK <--
 
         readerPreferences.imageScaleType()
             .register({ imageScaleType = it }, { imagePropertyChangedListener?.invoke() })

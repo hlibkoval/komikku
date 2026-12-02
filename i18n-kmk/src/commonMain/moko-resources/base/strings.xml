@@ -30,6 +30,8 @@
     <string name="error_opening_folder">Failed to open folder</string>
     <string name="pref_pinch_to_zoom">Pinch to zoom</string>
     <string name="pref_paged_disable_zoom_in">Disable zoom in</string>
+    <string name="pref_halftone_background">Halftone automatic background</string>
+    <string name="pref_halftone_background_summ">Draws the automatic background\'s fade as dots, which avoids banding on e-ink displays</string>
     <string name="pref_landscape_zoom_type">Wide images zoom mode</string>
     <string name="scale_type_double">Double zoom</string>
     <string name="pref_webtoon_scale_type">Smart scale on wide screen</string>

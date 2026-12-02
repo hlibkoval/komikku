@@ -174,6 +174,10 @@ object SettingsReaderScreen : SearchableSettings {
 
         val flashColorPref = readerPreferences.flashColor()
 
+        // KMK -->
+        val readerTheme by readerPreferences.readerTheme().collectAsState()
+        // KMK <--
+
         return Preference.PreferenceGroup(
             title = "E-Ink",
             preferenceItems = persistentListOf(
@@ -209,6 +213,14 @@ object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_flash_with),
                     enabled = flashPageState,
                 ),
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.halftoneBackground(),
+                    title = stringResource(KMR.strings.pref_halftone_background),
+                    subtitle = stringResource(KMR.strings.pref_halftone_background_summ),
+                    enabled = readerTheme == 3,
+                ),
+                // KMK <--
             ),
         )
     }
