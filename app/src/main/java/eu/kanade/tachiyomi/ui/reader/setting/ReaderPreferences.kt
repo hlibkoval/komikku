@@ -31,6 +31,13 @@ class ReaderPreferences(
 
     fun flashColor() = preferenceStore.getEnum("pref_reader_flash_mode", FlashColor.BLACK)
 
+    // KMK -->
+    /** Flash with the display's own full refresh where Komikku supports it, see DisplayRefresher. */
+    fun hardwareRefresh() = preferenceStore.getBoolean("pref_reader_flash_hardware", true)
+
+    fun hardwareRefreshTwice() = preferenceStore.getBoolean("pref_reader_flash_hardware_twice", false)
+    // KMK <--
+
     fun doubleTapAnimSpeed() = preferenceStore.getInt("pref_double_tap_anim_speed", 500)
 
     fun showPageNumber() = preferenceStore.getBoolean("pref_show_page_number_key", true)

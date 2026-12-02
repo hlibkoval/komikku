@@ -26,6 +26,10 @@
     <string name="action_copy_to_clipboard_first_page">Copy first page to clipboard</string>
     <string name="action_copy_to_clipboard_second_page">Copy second page to clipboard</string>
     <string name="action_copy_to_clipboard_combined_page">Copy combined page to clipboard</string>
+    <string name="pref_flash_hardware">Use %1$s refresh</string>
+    <string name="pref_flash_hardware_summary">Clears ghosting with the display\'s own full refresh instead of a flash</string>
+    <string name="pref_flash_hardware_twice">Refresh twice</string>
+    <string name="pref_flash_hardware_twice_summary">Clears the faint ghosting a single refresh can leave</string>
     <string name="pref_viewer_nav_smaller_tap_zone">Smaller tap zones</string>
     <string name="error_opening_folder">Failed to open folder</string>
     <string name="pref_pinch_to_zoom">Pinch to zoom</string>

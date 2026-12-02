@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.reader.refresh.DisplayRefresher
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -16,6 +17,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerConfig
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -174,20 +176,46 @@ object SettingsReaderScreen : SearchableSettings {
 
         val flashColorPref = readerPreferences.flashColor()
 
+        // KMK -->
+        val hardwareRefresh by readerPreferences.hardwareRefresh().collectAsState()
+        val hardwareRefresher = DisplayRefresher.hardware
+        val softwareFlashState = flashPageState && !(hardwareRefresher != null && hardwareRefresh)
+        // KMK <--
+
         return Preference.PreferenceGroup(
             title = "E-Ink",
-            preferenceItems = persistentListOf(
+            preferenceItems = /* KMK --> */ listOfNotNull<Preference.PreferenceItem<out Any, out Any>>( // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.flashOnPageChange(),
                     title = stringResource(MR.strings.pref_flash_page),
                     subtitle = stringResource(MR.strings.pref_flash_page_summ),
                 ),
+                // KMK -->
+                hardwareRefresher?.let {
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = readerPreferences.hardwareRefresh(),
+                        title = stringResource(KMR.strings.pref_flash_hardware, it.name),
+                        subtitle = stringResource(KMR.strings.pref_flash_hardware_summary),
+                        enabled = flashPageState,
+                    )
+                },
+                hardwareRefresher?.let {
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = readerPreferences.hardwareRefreshTwice(),
+                        title = stringResource(KMR.strings.pref_flash_hardware_twice),
+                        subtitle = stringResource(KMR.strings.pref_flash_hardware_twice_summary),
+                        enabled = flashPageState && hardwareRefresh,
+                    )
+                },
+                // KMK <--
                 Preference.PreferenceItem.SliderPreference(
                     value = flashMillis / ReaderPreferences.MILLI_CONVERSION,
                     valueRange = 1..15,
                     title = stringResource(MR.strings.pref_flash_duration),
                     valueString = stringResource(MR.strings.pref_flash_duration_summary, flashMillis),
-                    enabled = flashPageState,
+                    // KMK -->
+                    enabled = softwareFlashState,
+                    // KMK <--
                     onValueChanged = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
@@ -207,9 +235,11 @@ object SettingsReaderScreen : SearchableSettings {
                             to stringResource(MR.strings.pref_flash_style_white_black),
                     ),
                     title = stringResource(MR.strings.pref_flash_with),
-                    enabled = flashPageState,
+                    // KMK -->
+                    enabled = softwareFlashState,
+                    // KMK <--
                 ),
-            ),
+            ) /* KMK --> */.toImmutableList() /* KMK <-- */,
         )
     }
 

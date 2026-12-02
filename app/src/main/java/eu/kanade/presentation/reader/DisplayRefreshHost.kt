@@ -1,18 +1,19 @@
 package eu.kanade.presentation.reader
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import eu.kanade.presentation.reader.refresh.DisplayRefresher
+import eu.kanade.presentation.reader.refresh.FlashRefresher
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -21,11 +22,14 @@ import kotlin.time.Duration.Companion.milliseconds
 @Stable
 class DisplayRefreshHost {
 
-    internal var currentDisplayRefresh by mutableStateOf(false)
     private val readerPreferences = Injekt.get<ReaderPreferences>()
 
-    internal val flashMillis = readerPreferences.flashDurationMillis()
-    internal val flashMode = readerPreferences.flashColor()
+    // KMK -->
+    internal val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    internal val flashRefresher = FlashRefresher(readerPreferences)
+    internal val hardwareRefreshPref = readerPreferences.hardwareRefresh()
+    internal val hardwareRefreshTwicePref = readerPreferences.hardwareRefreshTwice()
+    // KMK <--
 
     internal val flashIntervalPref = readerPreferences.flashPageInterval()
 
@@ -35,7 +39,9 @@ class DisplayRefreshHost {
 
     fun flash() {
         if (timesCalled % flashInterval == 0) {
-            currentDisplayRefresh = true
+            // KMK -->
+            requests.tryEmit(Unit)
+            // KMK <--
         }
         timesCalled += 1
     }
@@ -51,40 +57,46 @@ fun DisplayRefreshHost(
     hostState: DisplayRefreshHost,
     modifier: Modifier = Modifier,
 ) {
-    val currentDisplayRefresh = hostState.currentDisplayRefresh
-    val refreshDuration by hostState.flashMillis.collectAsState()
-    val flashMode by hostState.flashMode.collectAsState()
     val flashInterval by hostState.flashIntervalPref.collectAsState()
+    // KMK -->
+    val view = LocalView.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    var currentColor by remember { mutableStateOf<Color?>(null) }
-
-    LaunchedEffect(currentDisplayRefresh) {
-        if (!currentDisplayRefresh) {
-            currentColor = null
-            return@LaunchedEffect
+    LaunchedEffect(hostState) {
+        // Latest, so turning pages quickly refreshes once, after the last one
+        hostState.requests.collectLatest {
+            val hardware = DisplayRefresher.hardware?.takeIf { hostState.hardwareRefreshPref.get() }
+            if (hardware != null) {
+                // The page change lands before the new page is fully on screen
+                delay(HARDWARE_REFRESH_DELAY)
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@collectLatest
+                if (hardware.refresh(view.rootView)) {
+                    if (hostState.hardwareRefreshTwicePref.get()) {
+                        // One pass can leave faint ghosting
+                        delay(SECOND_PASS_DELAY)
+                        hardware.refresh(view.rootView)
+                    }
+                    return@collectLatest
+                }
+            }
+            hostState.flashRefresher.refresh(view.rootView)
         }
-
-        val refreshDurationHalf = refreshDuration.milliseconds / 2
-        currentColor = if (flashMode == ReaderPreferences.FlashColor.BLACK) {
-            Color.Black
-        } else {
-            Color.White
-        }
-        delay(refreshDurationHalf)
-        if (flashMode == ReaderPreferences.FlashColor.WHITE_BLACK) {
-            currentColor = Color.Black
-        }
-        delay(refreshDurationHalf)
-        hostState.currentDisplayRefresh = false
     }
+    // KMK <--
 
     LaunchedEffect(flashInterval) {
         hostState.setInterval(flashInterval)
     }
 
-    Canvas(
-        modifier = modifier.fillMaxSize(),
-    ) {
-        currentColor?.let { drawRect(it) }
-    }
+    // KMK -->
+    DisplayRefresher.hardware?.Overlay(modifier)
+    hostState.flashRefresher.Overlay(modifier)
+    // KMK <--
 }
+
+// KMK -->
+private val HARDWARE_REFRESH_DELAY = 500.milliseconds
+
+// Sent back to back, the two requests sometimes merge into one refresh
+private val SECOND_PASS_DELAY = 50.milliseconds
+// KMK <--

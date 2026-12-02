@@ -6,10 +6,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import eu.kanade.presentation.reader.refresh.DisplayRefresher
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.SettingsChipRow
@@ -45,6 +47,12 @@ internal fun GeneralPage(screenModel: ReaderSettingsScreenModel) {
 
     val flashColorPref = screenModel.preferences.flashColor()
     val flashColor by flashColorPref.collectAsState()
+
+    // KMK -->
+    val hardwareRefresh by screenModel.preferences.hardwareRefresh().collectAsState()
+    val hardwareRefresher = DisplayRefresher.hardware
+    val softwareFlash = !(hardwareRefresher != null && hardwareRefresh)
+    // KMK <--
 
     SettingsChipRow(MR.strings.pref_reader_theme) {
         themes.map { (labelRes, value) ->
@@ -120,7 +128,21 @@ internal fun GeneralPage(screenModel: ReaderSettingsScreenModel) {
         pref = screenModel.preferences.flashOnPageChange(),
     )
 
-    if (flashPageState) {
+    // KMK -->
+    if (flashPageState && hardwareRefresher != null) {
+        CheckboxItem(
+            label = stringResource(KMR.strings.pref_flash_hardware, hardwareRefresher.name),
+            pref = screenModel.preferences.hardwareRefresh(),
+        )
+        if (hardwareRefresh) {
+            CheckboxItem(
+                label = stringResource(KMR.strings.pref_flash_hardware_twice),
+                pref = screenModel.preferences.hardwareRefreshTwice(),
+            )
+        }
+    }
+    if (flashPageState && softwareFlash) {
+        // KMK <--
         SliderItem(
             value = flashMillis / ReaderPreferences.MILLI_CONVERSION,
             valueRange = 1..15,
@@ -129,6 +151,10 @@ internal fun GeneralPage(screenModel: ReaderSettingsScreenModel) {
             onChange = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
+        // KMK -->
+    }
+    if (flashPageState) {
+        // KMK <--
         SliderItem(
             value = flashInterval,
             valueRange = 1..10,
@@ -139,6 +165,10 @@ internal fun GeneralPage(screenModel: ReaderSettingsScreenModel) {
             },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
+        // KMK -->
+    }
+    if (flashPageState && softwareFlash) {
+        // KMK <--
         SettingsChipRow(MR.strings.pref_flash_with) {
             flashColors.map { (labelRes, value) ->
                 FilterChip(
